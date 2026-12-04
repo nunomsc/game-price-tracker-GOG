@@ -1,0 +1,21 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /cards/{document} {
+      allow read, write: if true;
+    }
+    match /wishlist/{document} {
+      allow read, write: if true;
+    }
+    match /notifications/{document} {
+      allow read, write: if true;
+    }
+    match /custom_prices/{document} {
+      allow read, write: if true;
+    }
+    // Fallback for any other collections
+    match /{document=**} {
+      allow read, write: if true;
+    }
+  }
+}

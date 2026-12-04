@@ -1,0 +1,47 @@
+# Dependências e cache do gestor de pacotes
+node_modules/
+.npm/
+
+# Compilação e caches (Vite / TypeScript)
+/build/
+/dist/
+.vite/
+*.tsbuildinfo
+
+# Resultados de testes
+/coverage/
+.nyc_output/
+
+# Configuração local e segredos (manter o exemplo no repositório)
+.env
+.env.*
+!.env.example
+*.local
+
+# Logs e ficheiros temporários
+*.log
+*.pid
+*.pid.lock
+*.tmp
+*.swp
+*.swo
+
+# Exportações de preços e backups gerados pela aplicação
+gog_games_with_prices_*.json
+game-price-tracker-backup-*.json
+
+# Cache local do Firebase
+.firebase/
+
+# Configuração pessoal dos editores
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+
+# Ficheiros do sistema operativo
+.DS_Store
+Thumbs.db
+Desktop.ini

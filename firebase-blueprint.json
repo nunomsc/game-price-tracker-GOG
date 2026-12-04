@@ -1,0 +1,69 @@
+{
+  "entities": {
+    "Card": {
+      "title": "Card",
+      "description": "An tracked game price card",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "gameId": { "type": "string" },
+        "gameName": { "type": "string" },
+        "storeId": { "type": "string" },
+        "price": { "type": "string" },
+        "url": { "type": "string" }
+      },
+      "required": ["id", "gameId"]
+    },
+    "WishlistItem": {
+      "title": "WishlistItem",
+      "description": "An item in the user's wishlist",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "gameId": { "type": "string" },
+        "targetPrice": { "type": "number" }
+      },
+      "required": ["id", "gameId"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "A notification sent to the user",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "gameId": { "type": "string" },
+        "message": { "type": "string" },
+        "type": { "type": "string" }
+      },
+      "required": ["id", "gameId"]
+    },
+    "CustomPriceHistory": {
+      "title": "CustomPriceHistory",
+      "description": "Price history entries for a game",
+      "type": "object",
+      "properties": {
+        "points": {
+          "type": "array"
+        }
+      }
+    }
+  },
+  "firestore": {
+    "cards/{cardId}": {
+      "schema": "Card",
+      "description": "Tracked game cards"
+    },
+    "wishlist/{wishlistId}": {
+      "schema": "WishlistItem",
+      "description": "Wishlist items"
+    },
+    "notifications/{notificationId}": {
+      "schema": "NotificationItem",
+      "description": "Alerts and notifications"
+    },
+    "custom_prices/{gameId}": {
+      "schema": "CustomPriceHistory",
+      "description": "Custom price tracking points"
+    }
+  }
+}

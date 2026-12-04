@@ -1,0 +1,6 @@
+{
+  "name": "Game Price Tracker",
+  "description": "Bilingual platform for tracking game prices, viewing historical trends, and managing wishlists with customizable information cards and real-time alerts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
