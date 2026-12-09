@@ -169,7 +169,9 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
       const merged = new Map(getMemoryTrackedGames().map(game => [game.id, game]));
       const prices: { gameId: string; price: number }[] = [];
       for (const game of collected) {
-        merged.set(game.id, { ...merged.get(game.id), ...game });
+        const existing = merged.get(game.id);
+        const customCover = existing?.image && existing.image !== existing.gog?.coverHorizontal;
+        merged.set(game.id, { ...existing, ...game, image: customCover ? existing.image : game.image });
         const price = parseGogPrice(game.price);
         if (price !== null) prices.push({ gameId: game.id, price });
       }

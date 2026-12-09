@@ -16,6 +16,7 @@ import {
 } from '../lib/supabaseSim';
 import { getMemoryCustomPrices } from '../lib/indexedDbStorage';
 import { PriceChart } from './PriceChart';
+import { GameMetadata } from './GameMetadata';
 
 interface GameDetailsModalProps {
   game: Game | null;
@@ -441,6 +442,8 @@ export const GameDetailsModal: React.FC<GameDetailsModalProps> = ({
               </AnimatePresence>
 
               {/* Analytics & Comparative Graph */}
+              <GameMetadata game={game} language={language} />
+
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-4">
                   <h3 className="font-display font-semibold text-sm text-slate-300">
