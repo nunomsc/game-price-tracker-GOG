@@ -7,6 +7,7 @@
  */
 
 import { Game } from '../data/gamesData';
+import { ACQUIRED_KEY, readAcquiredGames } from './acquiredGames';
 import { PriceHistory } from './supabaseSim';
 
 const DB_NAME = 'GamePriceTrackerDB';
@@ -451,6 +452,7 @@ export const exportFullBackup = async (): Promise<{ filename: string; jsonConten
       games,
       customPrices,
       wishlist,
+      acquired: readAcquiredGames(),
       cards
     }
   };
@@ -502,6 +504,11 @@ export const restoreFullBackup = async (
 
     await saveAllPricesToIndexedDB(importedPrices);
 
+    if (parsed.app === 'Game Price Tracker' && Array.isArray(parsed.data?.acquired)) {
+      localStorage.setItem(ACQUIRED_KEY, JSON.stringify(parsed.data.acquired));
+      window.dispatchEvent(new Event('gptracker_acquired_changed'));
+    }
+
     if (importedGames.length > 0) {
       await saveTrackedGamesToIndexedDB(importedGames);
     }
@@ -546,6 +553,8 @@ export const clearAllIndexedDBData = async (): Promise<void> => {
   localStorage.removeItem('tracked_games');
   localStorage.removeItem('gptracker_custom_prices');
   localStorage.setItem('gptracker_wishlist', JSON.stringify([]));
+  localStorage.removeItem(ACQUIRED_KEY);
+  window.dispatchEvent(new Event('gptracker_acquired_changed'));
   localStorage.setItem('gptracker_cards', JSON.stringify([]));
 
   try {

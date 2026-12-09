@@ -12,6 +12,7 @@ import {
   Download, Database, HardDrive, CheckCircle2, RotateCcw
 } from 'lucide-react';
 import { Game } from '../data/gamesData';
+import { LowestPriceBadge } from './LowestPriceBadge';
 import { saveCustomPricePointsBatch } from '../lib/supabaseSim';
 import { 
   exportFullBackup, 
@@ -124,6 +125,8 @@ const parseDateFromFilename = (filename: string): string => {
 };
 
 interface ExploreTabProps {
+  acquiredIds?: string[];
+  onMarkAcquired?: (gameId: string) => void;
   games: Game[];
   wishlistIds: string[];
   onToggleWishlist: (gameId: string) => void;
@@ -134,6 +137,8 @@ interface ExploreTabProps {
 }
 
 export const ExploreTab: React.FC<ExploreTabProps> = ({
+  acquiredIds = [],
+  onMarkAcquired,
   games,
   wishlistIds,
   onToggleWishlist,
@@ -917,6 +922,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
           {paginatedGames.map((item) => {
             const { game, soon, demo, free, imported, displayName } = item;
             const inWishlist = wishlistSet.has(game.id);
+            const acquired = acquiredIds.includes(game.id);
 
             return (
               <div
@@ -945,8 +951,29 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
                   )}
 
                   {/* Pricing badge Overlay */}
-                  <div className="absolute top-3 left-3 z-10">
-                    <span className={`text-[10px] font-bold font-mono tracking-wide px-2 py-1 rounded-full shadow-md ${
+                  <div className="absolute top-3 left-3 z-10 right-14">
+                    <LowestPriceBadge gameId={game.id} language={language} />
+                  </div>
+
+                  {/* Wishlist toggle Overlay */}
+                  <div className="absolute top-3 right-3 z-10">
+                    <button
+                      onClick={() => onToggleWishlist(game.id)}
+                      disabled={acquired}
+                      title={acquired ? (language === 'pt' ? 'Jogo adquirido' : 'Game owned') : inWishlist ? t.wishlistTooltipRemove : t.wishlistTooltipAdd}
+                      className={`p-2 rounded-xl border shadow-md transition-colors duration-150 cursor-pointer ${
+                        inWishlist
+                          ? 'bg-rose-500/90 border-rose-500/30 text-rose-100 hover:bg-rose-500'
+                          : 'bg-slate-900/90 border-slate-700/50 text-slate-400 hover:text-slate-200 hover:border-slate-600'
+                      }`}
+                    >
+                      <Heart className={`w-3.5 h-3.5 ${inWishlist ? 'fill-current' : ''}`} />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="px-4 pt-3">
+                    <span title={language === 'pt' ? 'Preço atual' : 'Current price'} className={`text-xl font-bold font-mono tracking-wide px-3 py-1.5 rounded-full shadow-md ${
                       soon 
                         ? 'bg-amber-950/95 text-amber-400 border border-amber-800/30'
                         : demo
@@ -969,28 +996,19 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
                     </span>
                   </div>
 
-                  {/* Wishlist toggle Overlay */}
-                  <div className="absolute top-3 right-3 z-10">
-                    <button
-                      onClick={() => onToggleWishlist(game.id)}
-                      title={inWishlist ? t.wishlistTooltipRemove : t.wishlistTooltipAdd}
-                      className={`p-2 rounded-xl border shadow-md transition-colors duration-150 cursor-pointer ${
-                        inWishlist
-                          ? 'bg-rose-500/90 border-rose-500/30 text-rose-100 hover:bg-rose-500'
-                          : 'bg-slate-900/90 border-slate-700/50 text-slate-400 hover:text-slate-200 hover:border-slate-600'
-                      }`}
-                    >
-                      <Heart className={`w-3.5 h-3.5 ${inWishlist ? 'fill-current' : ''}`} />
-                    </button>
-                  </div>
-                </div>
-
                 {/* Body Content */}
                 <div className="p-4 flex-1 flex flex-col justify-between">
                   {/* Game Name */}
                   <h3 className="text-sm font-semibold text-slate-100 group-hover:text-sky-400 transition-colors duration-150 line-clamp-2 leading-snug">
                     {displayName}
                   </h3>
+                </div>
+
+                <div className="px-4 pb-3">
+                  <button disabled={acquired} onClick={() => onMarkAcquired?.(game.id)}
+                    className="w-full rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-70">
+                    {acquired ? (language === 'pt' ? '✓ Adquirido' : '✓ Owned') : (language === 'pt' ? 'Marcar como adquirido' : 'Mark as owned')}
+                  </button>
                 </div>
 
                 {/* Action Footer */}

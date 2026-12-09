@@ -7,8 +7,12 @@ import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Heart, Trash2, ExternalLink, Calculator, AlertCircle, Sparkles, LogIn, Gamepad2 } from 'lucide-react';
 import { Game } from '../data/gamesData';
+import { LowestPriceBadge } from './LowestPriceBadge';
 
 interface WishlistTabProps {
+  mode?: 'wishlist' | 'acquired';
+  onMarkAcquired: (gameId: string) => void;
+  onUndoAcquired: (gameId: string) => void;
   currentUserId: string | null;
   wishlistIds: string[];
   games: Game[];
@@ -19,6 +23,9 @@ interface WishlistTabProps {
 }
 
 export const WishlistTab: React.FC<WishlistTabProps> = ({
+  mode = 'wishlist',
+  onMarkAcquired,
+  onUndoAcquired,
   currentUserId,
   wishlistIds,
   games,
@@ -61,6 +68,20 @@ export const WishlistTab: React.FC<WishlistTabProps> = ({
       currency: '€'
     }
   }[language];
+  const isAcquired = mode === 'acquired';
+  if (isAcquired) {
+    Object.assign(t, language === 'pt' ? {
+      title: 'Jogos Adquiridos', subtitle: 'A sua coleção de jogos adquiridos, guardada neste navegador.',
+      empty: 'Ainda não marcou jogos como adquiridos.', emptyDesc: 'Use “Marcar como adquirido” nos cards do catálogo ou da Lista de Desejos.',
+      totalGames: 'Jogos Adquiridos', totalValue: 'Valor Atual da Coleção', avgPrice: 'Preço Atual Médio',
+      notLoggedDesc: 'Entre na sua conta para consultar os jogos adquiridos.',
+    } : {
+      title: 'Owned Games', subtitle: 'Your owned game collection, saved in this browser.',
+      empty: 'No games marked as owned yet.', emptyDesc: 'Use “Mark as owned” on catalog or wishlist cards.',
+      totalGames: 'Owned Games', totalValue: 'Current Collection Value', avgPrice: 'Average Current Price',
+      notLoggedDesc: 'Sign in to view your owned games.',
+    });
+  }
 
   // Price helper
   const getNumericPrice = (priceStr: string | null): number => {
@@ -160,10 +181,10 @@ export const WishlistTab: React.FC<WishlistTabProps> = ({
           </div>
 
           {/* Sparkles advice */}
-          <div className="p-3 bg-sky-950/10 border border-sky-800/20 rounded-xl text-sky-400 text-xs flex items-center gap-2">
+          {!isAcquired && <div className="p-3 bg-sky-950/10 border border-sky-800/20 rounded-xl text-sky-400 text-xs flex items-center gap-2">
             <Sparkles className="w-4 h-4 shrink-0" />
             <span>{t.savingsPromo}</span>
-          </div>
+          </div>}
 
           {/* Wishlisted games grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -196,11 +217,9 @@ export const WishlistTab: React.FC<WishlistTabProps> = ({
                     )}
 
                     {/* Price Tag Overlaid */}
-                    <div className="absolute top-2 left-2 z-10">
-                      <span className="text-[10px] font-bold font-mono px-2 py-0.5 rounded bg-slate-900/85 text-emerald-400 border border-slate-750/50 backdrop-blur-sm">
-                        {game.price || 'FREE'}
-                      </span>
-                    </div>
+                    <div className="absolute top-2 left-2 z-10 right-14">
+                    <LowestPriceBadge gameId={game.id} language={language} />
+                  </div>
 
                     {/* External Link Overlaid */}
                     <div className="absolute top-2 right-2 z-10">
@@ -215,11 +234,20 @@ export const WishlistTab: React.FC<WishlistTabProps> = ({
                     </div>
                   </div>
 
+                  <div className="px-4 pt-3">
+                      <span title={language === 'pt' ? 'Preço atual' : 'Current price'} className="text-xl font-bold font-mono px-3 py-1.5 rounded bg-slate-900/85 text-emerald-400 border border-slate-750/50 backdrop-blur-sm">
+                        {game.price || 'FREE'}
+                      </span>
+                    </div>
                   <div className="p-4 flex-1 flex flex-col justify-between">
                     <h3 className="text-xs font-semibold text-slate-200 leading-snug line-clamp-2">
                       {game.name}
                     </h3>
 
+                    <button onClick={() => isAcquired ? onUndoAcquired(game.id) : onMarkAcquired(game.id)}
+                      className="mt-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300 hover:bg-emerald-500/20">
+                      {isAcquired ? (language === 'pt' ? 'Desfazer adquirido' : 'Undo owned') : (language === 'pt' ? 'Marcar como adquirido' : 'Mark as owned')}
+                    </button>
                     <div className="flex items-center gap-2 mt-4 pt-3 border-t border-slate-800/60">
                       <button
                         onClick={() => onOpenDetails(game)}
@@ -228,7 +256,7 @@ export const WishlistTab: React.FC<WishlistTabProps> = ({
                         {t.buyBtn}
                       </button>
                       <button
-                        onClick={() => onToggleWishlist(game.id)}
+                        onClick={() => isAcquired ? onUndoAcquired(game.id) : onToggleWishlist(game.id)}
                         className="py-1.5 px-2.5 bg-slate-950 hover:bg-rose-500/10 text-slate-500 hover:text-rose-400 border border-slate-850 rounded-lg transition-all cursor-pointer"
                         title={t.removeBtn}
                       >

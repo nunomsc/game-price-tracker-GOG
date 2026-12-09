@@ -13,6 +13,7 @@ import {
 import { GAMES_DATA, Game } from './data/gamesData';
 import { supabase } from './lib/supabaseSim';
 import { withCurrentPrices } from './lib/currentPrice';
+import { readAcquiredGames, setGameAcquired } from './lib/acquiredGames';
 import { 
   initIndexedDBStorage, 
   clearAllIndexedDBData,
@@ -36,10 +37,35 @@ const mergeGamesWithCustomPrices = (
 };
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<'explore' | 'wishlist' | 'analytics'>('explore');
+  const [activeTab, setActiveTab] = useState<'explore' | 'wishlist' | 'acquired' | 'analytics'>('explore');
+  const [acquiredIds, setAcquiredIds] = useState<string[]>([]);
   const [session, setSession] = useState<any>(null);
   const [wishlistIds, setWishlistIds] = useState<string[]>([]);
   const [language, setLanguage] = useState<'pt' | 'en'>('pt');
+  const [collectionError, setCollectionError] = useState('');
+
+  useEffect(() => {
+    const refresh = () => setAcquiredIds(readAcquiredGames().filter(item => item.userId === session?.user?.id).map(item => item.gameId));
+    refresh();
+    window.addEventListener('gptracker_acquired_changed', refresh);
+    window.addEventListener('supabase_realtime_sync', refresh);
+    window.addEventListener('storage', refresh);
+    return () => {
+      window.removeEventListener('gptracker_acquired_changed', refresh);
+      window.removeEventListener('supabase_realtime_sync', refresh);
+      window.removeEventListener('storage', refresh);
+    };
+  }, [session?.user?.id]);
+
+  const handleAcquired = (gameId: string, acquired: boolean) => {
+    if (!session?.user) { setIsAuthOpen(true); return; }
+    try {
+      setGameAcquired(session.user.id, gameId, acquired);
+      setCollectionError('');
+    } catch {
+      setCollectionError(language === 'pt' ? 'Não foi possível guardar a lista de adquiridos. Tente novamente.' : 'Could not save your owned games. Please try again.');
+    }
+  };
   
   // Dynamic persistent games state backed by IndexedDB + in-memory cache
   const [games, setGames] = useState<Game[]>([]);
@@ -336,7 +362,7 @@ export default function App() {
         </section>
 
         {/* Tab Selection Bento Bar */}
-        <div className="flex items-center justify-center md:justify-start gap-2 bg-slate-950/40 p-1.5 rounded-2xl border border-slate-900 max-w-md">
+        <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 bg-slate-950/40 p-1.5 rounded-2xl border border-slate-900 w-fit">
           {/* Explore Catalog Tab */}
           <button
             onClick={() => setActiveTab('explore')}
@@ -364,6 +390,11 @@ export default function App() {
           </button>
 
           {/* Comparison Analytics Tab */}
+          <button onClick={() => setActiveTab('acquired')}
+            className={`flex items-center gap-2 py-2.5 px-4 rounded-xl text-xs font-semibold transition-all ${activeTab === 'acquired' ? 'bg-sky-500 text-slate-950' : 'text-slate-400 hover:text-slate-200'}`}>
+            <Award className="w-4 h-4" />
+            {language === 'pt' ? 'Adquiridos' : 'Owned'} ({acquiredIds.length})
+          </button>
           <button
             onClick={() => setActiveTab('analytics')}
             className={`flex items-center gap-2 py-2.5 px-4 rounded-xl text-xs font-semibold tracking-wide transition-all cursor-pointer ${
@@ -378,11 +409,14 @@ export default function App() {
         </div>
 
         {/* Tab Views Body */}
+        {collectionError && <p role="alert" className="text-sm text-rose-400">{collectionError}</p>}
         <div className="flex-1 min-h-[400px]">
           {activeTab === 'explore' && (
             <ExploreTab
               games={games}
-              wishlistIds={wishlistIds}
+              wishlistIds={wishlistIds.filter(id => !acquiredIds.includes(id))}
+              acquiredIds={acquiredIds}
+              onMarkAcquired={id => handleAcquired(id, true)}
               onToggleWishlist={handleToggleWishlist}
               onOpenDetails={setSelectedGame}
               language={language}
@@ -391,10 +425,13 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'wishlist' && (
+          {(activeTab === 'wishlist' || activeTab === 'acquired') && (
             <WishlistTab
+              mode={activeTab === 'acquired' ? 'acquired' : 'wishlist'}
+              onMarkAcquired={id => handleAcquired(id, true)}
+              onUndoAcquired={id => handleAcquired(id, false)}
               currentUserId={session?.user?.id || null}
-              wishlistIds={wishlistIds}
+              wishlistIds={activeTab === 'acquired' ? acquiredIds : wishlistIds.filter(id => !acquiredIds.includes(id))}
               games={games}
               onToggleWishlist={handleToggleWishlist}
               onOpenDetails={setSelectedGame}
