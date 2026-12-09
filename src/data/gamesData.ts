@@ -4,6 +4,17 @@ export interface Game {
   link: string;
   price: string | null;
   image?: string | null;
+  gog?: {
+    genres: string[];
+    developers: string[];
+    publishers: string[];
+    releaseDate: string | null;
+    operatingSystems: string[];
+    features: string[];
+    screenshots: string[];
+    coverHorizontal: string | null;
+    coverVertical: string | null;
+  };
 }
 
 export const GAMES_DATA: Game[] = [
