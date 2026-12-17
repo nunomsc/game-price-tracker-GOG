@@ -61,20 +61,19 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ currentU
 
   useEffect(() => {
     fetchNotifications();
+    window.addEventListener('gptracker_db_synced', fetchNotifications);
+    window.addEventListener('storage', fetchNotifications);
 
     // Listen to real-time additions to the notification list
     const channel = supabase.channel('realtime_notifications')
       .on('postgres_changes', { event: '*', table: 'notifications' }, (payload: any) => {
-        if (payload.type === 'INSERT') {
-          const newNotif = payload.records[0] as NotificationItem;
-          if (newNotif.userId === currentUserId) {
-            setNotifications((prev) => [newNotif, ...prev]);
-          }
-        }
+        fetchNotifications();
       })
       .subscribe();
 
     return () => {
+      window.removeEventListener('gptracker_db_synced', fetchNotifications);
+      window.removeEventListener('storage', fetchNotifications);
       channel.unsubscribe();
     };
   }, [currentUserId]);
