@@ -14,6 +14,7 @@ import { GAMES_DATA, Game } from './data/gamesData';
 import { supabase } from './lib/supabaseSim';
 import { withCurrentPrices } from './lib/currentPrice';
 import { readAcquiredGames, setGameAcquired } from './lib/acquiredGames';
+import { checkPriceAlerts, PRICE_ALERTS_EVENT } from './lib/priceAlerts';
 import { 
   initIndexedDBStorage, 
   clearAllIndexedDBData,
@@ -28,6 +29,8 @@ import { AnalyticsTab } from './components/AnalyticsTab';
 import { AuthModal } from './components/AuthModal';
 import { GameDetailsModal } from './components/GameDetailsModal';
 import { NotificationCenter } from './components/NotificationCenter';
+import { SteamTab } from './components/SteamTab';
+import { isSteamGame } from './lib/steamCatalog';
 
 const mergeGamesWithCustomPrices = (
   baseGames: Game[],
@@ -37,6 +40,12 @@ const mergeGamesWithCustomPrices = (
 };
 
 export default function App() {
+  const [platform, setPlatform] = useState<'gog' | 'steam'>(() => window.location.hash === '#steam' ? 'steam' : 'gog');
+  useEffect(() => {
+    const changePlatform = () => { setPlatform(window.location.hash === '#steam' ? 'steam' : 'gog'); setActiveTab('explore'); };
+    window.addEventListener('hashchange', changePlatform);
+    return () => window.removeEventListener('hashchange', changePlatform);
+  }, []);
   const [activeTab, setActiveTab] = useState<'explore' | 'wishlist' | 'acquired' | 'analytics'>('explore');
   const [acquiredIds, setAcquiredIds] = useState<string[]>([]);
   const [session, setSession] = useState<any>(null);
@@ -69,6 +78,35 @@ export default function App() {
   
   // Dynamic persistent games state backed by IndexedDB + in-memory cache
   const [games, setGames] = useState<Game[]>([]);
+  const platformGames = games.filter(game => isSteamGame(game) === (platform === 'steam'));
+  const [alertError, setAlertError] = useState('');
+
+  useEffect(() => {
+    const check = () => {
+      if (!session?.user?.id) return;
+      try {
+        checkPriceAlerts(session.user.id, withCurrentPrices(games, getMemoryCustomPrices()),
+          new Set(wishlistIds.filter(id => !acquiredIds.includes(id))), language);
+        setAlertError('');
+      } catch {
+        setAlertError(language === 'pt' ? 'Não foi possível verificar os alertas de preço.' : 'Could not check price alerts.');
+      }
+    };
+    const onPriceChange = (event: Event) => {
+      if ((event as CustomEvent).detail?.table === 'price_history') check();
+    };
+    check();
+    window.addEventListener(PRICE_ALERTS_EVENT, check);
+    window.addEventListener('gptracker_db_synced', check);
+    window.addEventListener('supabase_realtime_sync', onPriceChange);
+    window.addEventListener('storage', check);
+    return () => {
+      window.removeEventListener(PRICE_ALERTS_EVENT, check);
+      window.removeEventListener('gptracker_db_synced', check);
+      window.removeEventListener('supabase_realtime_sync', onPriceChange);
+      window.removeEventListener('storage', check);
+    };
+  }, [games, session?.user?.id, wishlistIds, acquiredIds, language]);
 
   const handleUpdateGame = useCallback((updatedGame: Game) => {
     setGames(prev => {
@@ -96,7 +134,9 @@ export default function App() {
   }, [session, language]);
 
   const handleImportGames = useCallback(async (updatedGames: Game[]) => {
-    const currentGames = withCurrentPrices(updatedGames, getMemoryCustomPrices());
+    const merged = new Map(getMemoryTrackedGames().map(game => [game.id, game]));
+    for (const game of updatedGames) merged.set(game.id, game);
+    const currentGames = withCurrentPrices([...merged.values()], getMemoryCustomPrices());
     await saveTrackedGamesToIndexedDB(currentGames);
     setGames(currentGames);
     if (session?.user) {
@@ -361,6 +401,13 @@ export default function App() {
           </div>
         </section>
 
+        <nav aria-label={language === 'pt' ? 'Plataforma' : 'Platform'} className="flex gap-3">
+          {(['gog', 'steam'] as const).map(store => <a key={store} href={`#${store}`} aria-current={platform === store ? 'page' : undefined}
+            className={`rounded-xl border px-6 py-3 font-semibold ${platform === store ? 'border-sky-400 bg-sky-500/15 text-sky-300' : 'border-slate-700 text-slate-400 hover:text-white'}`}>
+            {store === 'steam' ? 'Steam' : 'GOG'}
+          </a>)}
+        </nav>
+
         {/* Tab Selection Bento Bar */}
         <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 bg-slate-950/40 p-1.5 rounded-2xl border border-slate-900 w-fit">
           {/* Explore Catalog Tab */}
@@ -393,7 +440,7 @@ export default function App() {
           <button onClick={() => setActiveTab('acquired')}
             className={`flex items-center gap-2 py-2.5 px-4 rounded-xl text-xs font-semibold transition-all ${activeTab === 'acquired' ? 'bg-sky-500 text-slate-950' : 'text-slate-400 hover:text-slate-200'}`}>
             <Award className="w-4 h-4" />
-            {language === 'pt' ? 'Adquiridos' : 'Owned'} ({acquiredIds.length})
+            {language === 'pt' ? 'Adquiridos' : 'Owned'} ({platformGames.filter(game => acquiredIds.includes(game.id)).length})
           </button>
           <button
             onClick={() => setActiveTab('analytics')}
@@ -410,10 +457,16 @@ export default function App() {
 
         {/* Tab Views Body */}
         {collectionError && <p role="alert" className="text-sm text-rose-400">{collectionError}</p>}
+        {alertError && <p role="alert" className="text-sm text-rose-400">{alertError}</p>}
         <div className="flex-1 min-h-[400px]">
-          {activeTab === 'explore' && (
+          {activeTab === 'explore' && platform === 'steam' && <SteamTab
+            games={platformGames} wishlistIds={wishlistIds} acquiredIds={acquiredIds} language={language}
+            onImportGames={handleImportGames} onToggleWishlist={handleToggleWishlist}
+            onMarkAcquired={id => handleAcquired(id, true)} onOpenDetails={setSelectedGame}
+          />}
+          {activeTab === 'explore' && platform === 'gog' && (
             <ExploreTab
-              games={games}
+              games={platformGames}
               wishlistIds={wishlistIds.filter(id => !acquiredIds.includes(id))}
               acquiredIds={acquiredIds}
               onMarkAcquired={id => handleAcquired(id, true)}
@@ -432,7 +485,7 @@ export default function App() {
               onUndoAcquired={id => handleAcquired(id, false)}
               currentUserId={session?.user?.id || null}
               wishlistIds={activeTab === 'acquired' ? acquiredIds : wishlistIds.filter(id => !acquiredIds.includes(id))}
-              games={games}
+              games={platformGames}
               onToggleWishlist={handleToggleWishlist}
               onOpenDetails={setSelectedGame}
               onOpenAuth={() => setIsAuthOpen(true)}
@@ -442,7 +495,8 @@ export default function App() {
 
           {activeTab === 'analytics' && (
             <AnalyticsTab
-              games={games}
+              key={platform}
+              games={platformGames}
               language={language}
             />
           )}

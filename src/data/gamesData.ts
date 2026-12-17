@@ -1,20 +1,25 @@
+export interface GameMetadataData {
+  genres: string[];
+  developers: string[];
+  publishers: string[];
+  releaseDate: string | null;
+  releaseDateText?: string | null;
+  description?: string | null;
+  operatingSystems: string[];
+  features: string[];
+  screenshots: string[];
+  coverHorizontal: string | null;
+  coverVertical: string | null;
+}
+
 export interface Game {
+  steam?: { appId: string; checkedAt: string; available: boolean; metadata?: GameMetadataData };
   id: string;
   name: string;
   link: string;
   price: string | null;
   image?: string | null;
-  gog?: {
-    genres: string[];
-    developers: string[];
-    publishers: string[];
-    releaseDate: string | null;
-    operatingSystems: string[];
-    features: string[];
-    screenshots: string[];
-    coverHorizontal: string | null;
-    coverVertical: string | null;
-  };
+  gog?: GameMetadataData;
 }
 
 export const GAMES_DATA: Game[] = [

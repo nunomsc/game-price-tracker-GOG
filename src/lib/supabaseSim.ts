@@ -377,7 +377,9 @@ const syncFromFirestore = async () => {
       notificationsSnapshot.forEach(docSnap => {
         notifications.push({ id: docSnap.id, ...docSnap.data() });
       });
-      localStorage.setItem('gptracker_notifications', JSON.stringify(notifications));
+      const localAlerts = JSON.parse(localStorage.getItem('gptracker_notifications') || '[]')
+        .filter((item: any) => item.localPriceAlert === true && !notifications.some(remote => remote.id === item.id));
+      localStorage.setItem('gptracker_notifications', JSON.stringify([...notifications, ...localAlerts]));
     }
   } catch (err: any) {
     if (isQuotaError(err)) {
@@ -822,5 +824,5 @@ export const getCustomPriceHistory = (gameId: string, currentPriceStr: string | 
     return normalizePricePoints(customList);
   }
 
-  return generatePriceHistory(gameId, currentPriceStr);
+  return gameId.startsWith('steam:') ? [] : generatePriceHistory(gameId, currentPriceStr);
 };

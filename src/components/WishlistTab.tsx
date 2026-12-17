@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Heart, Trash2, ExternalLink, Calculator, AlertCircle, Sparkles, LogIn, Gamepad2 } from 'lucide-react';
 import { Game } from '../data/gamesData';
 import { LowestPriceBadge } from './LowestPriceBadge';
+import { PriceAlertControl } from './PriceAlertControl';
 
 interface WishlistTabProps {
   mode?: 'wishlist' | 'acquired';
@@ -137,6 +138,7 @@ export const WishlistTab: React.FC<WishlistTabProps> = ({
           {t.title}
         </h2>
         <p className="text-xs text-slate-400 mt-1">{t.subtitle}</p>
+        {!isAcquired && <p className="text-xs text-slate-400 mt-2">{language === 'pt' ? 'Os alertas aparecem nas notificações ao abrir a aplicação ou atualizar os preços. Não são verificados com a aplicação fechada.' : 'Alerts appear in notifications when opening the app or updating prices. They are not checked while the app is closed.'}</p>}
       </div>
 
       {wishlistedGames.length === 0 ? (
@@ -236,7 +238,7 @@ export const WishlistTab: React.FC<WishlistTabProps> = ({
 
                   <div className="px-4 pt-3">
                       <span title={language === 'pt' ? 'Preço atual' : 'Current price'} className="text-xl font-bold font-mono px-3 py-1.5 rounded bg-slate-900/85 text-emerald-400 border border-slate-750/50 backdrop-blur-sm">
-                        {game.price || 'FREE'}
+                        {game.price ?? (language === 'pt' ? 'Sem preço' : 'No price')}
                       </span>
                     </div>
                   <div className="p-4 flex-1 flex flex-col justify-between">
@@ -248,6 +250,7 @@ export const WishlistTab: React.FC<WishlistTabProps> = ({
                       className="mt-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300 hover:bg-emerald-500/20">
                       {isAcquired ? (language === 'pt' ? 'Desfazer adquirido' : 'Undo owned') : (language === 'pt' ? 'Marcar como adquirido' : 'Mark as owned')}
                     </button>
+                    {!isAcquired && <PriceAlertControl userId={currentUserId} gameId={game.id} language={language} />}
                     <div className="flex items-center gap-2 mt-4 pt-3 border-t border-slate-800/60">
                       <button
                         onClick={() => onOpenDetails(game)}

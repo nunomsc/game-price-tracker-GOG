@@ -14,7 +14,8 @@ import {
   supabase, InfoCard, getCustomPriceHistory, saveCustomPricePoint,
   deleteCustomPricePoint, updateCustomPricePoint
 } from '../lib/supabaseSim';
-import { getMemoryCustomPrices } from '../lib/indexedDbStorage';
+import { getMemoryCustomPrices, getMemoryTrackedGames } from '../lib/indexedDbStorage';
+import { isSteamGame } from '../lib/steamCatalog';
 import { PriceChart } from './PriceChart';
 import { GameMetadata } from './GameMetadata';
 
@@ -182,6 +183,7 @@ export const GameDetailsModal: React.FC<GameDetailsModalProps> = ({
   }, [game?.id, game?.name, game?.price, currentPriceHistory, comparisonGame, priceTrigger]);
 
   if (!game) return null;
+  const comparisonOptions = getMemoryTrackedGames().filter(candidate => candidate.id !== game.id && isSteamGame(candidate) === isSteamGame(game));
 
   const handleEditPricePoint = (date: string, newPrice: number) => {
     if (!game) return;
@@ -442,7 +444,7 @@ export const GameDetailsModal: React.FC<GameDetailsModalProps> = ({
               </AnimatePresence>
 
               {/* Analytics & Comparative Graph */}
-              <GameMetadata game={game} language={language} />
+              <GameMetadata game={game} language={language} onUpdateGame={onUpdateGame} />
 
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-4">
@@ -558,19 +560,13 @@ export const GameDetailsModal: React.FC<GameDetailsModalProps> = ({
                     if (gameId === '') {
                       setComparisonGame(null);
                     } else {
-                      import('../data/gamesData').then(({ GAMES_DATA }) => {
-                        const match = GAMES_DATA.find(g => g.id === gameId);
-                        if (match) setComparisonGame(match);
-                      });
+                      setComparisonGame(comparisonOptions.find(candidate => candidate.id === gameId) || null);
                     }
                   }}
                   className="bg-slate-950 border border-slate-800 rounded-lg p-2 text-xs text-slate-200 focus:outline-none focus:border-sky-500"
                 >
                   <option value="">{t.selectDefault}</option>
-                  <option value="1456460669">Baldur's Gate 3</option>
-                  <option value="2093619782">Cyberpunk 2077</option>
-                  <option value="1207665503">Terraria</option>
-                  <option value="1111605612">Laika: Aged Through Blood</option>
+                  {comparisonOptions.map(candidate => <option key={candidate.id} value={candidate.id}>{candidate.name}</option>)}
                 </select>
               </div>
 

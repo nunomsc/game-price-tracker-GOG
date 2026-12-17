@@ -3,13 +3,14 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 import {defineConfig} from 'vite';
 import { gogCatalog } from './server/gog';
+import { steamStore } from './server/steam';
 
 export default defineConfig(() => {
   return {
     plugins: [react(), tailwindcss(), {
       name: 'gog-catalog',
-      configureServer(server) { server.middlewares.use('/api/gog/catalog', gogCatalog); },
-      configurePreviewServer(server) { server.middlewares.use('/api/gog/catalog', gogCatalog); },
+      configureServer(server) { server.middlewares.use('/api/gog/catalog', gogCatalog); server.middlewares.use('/api/steam/store', steamStore); },
+      configurePreviewServer(server) { server.middlewares.use('/api/gog/catalog', gogCatalog); server.middlewares.use('/api/steam/store', steamStore); },
     }],
     resolve: {
       alias: {
